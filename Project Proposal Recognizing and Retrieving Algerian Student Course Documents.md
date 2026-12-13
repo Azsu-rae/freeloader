@@ -1,12 +1,10 @@
 # Project Proposal: Recognizing and Retrieving Algerian Student Course Documents
 
-Pattern Recognition — M2 I2A, UMBB · Dec 5, 2026 · @Ilyas
+Pattern Recognition — M2 I2A, UMBB · @Ilyas
 
 ## Summary
 
 We propose a pattern recognition pipeline that recognizes and retrieves scanned course documents shared by Algerian university students. Given a page image, the system predicts its **document type** and its **script** (Arabic, French, English, mixed), and retrieves the most similar pages already in the collection. The pipeline covers every stage of the module: a handcrafted-descriptor baseline, learned and self-supervised representations, ensembles, and a specialized module (document classification + content-based image retrieval). We ask the instructor to approve this topic.
-
-**Group:** *to be completed (5–6 members).*
 
 ## Context and motivation
 
@@ -98,32 +96,6 @@ Every model is reported on the same fixed test split, with the seed and hyperpar
 - A gallery of misclassified pages with a short explanation of each failure type.
 - **Domain-shift experiment:** train on the public data only, test on our own collection, then fine-tune on our collection and test again. The gap measures how far public datasets are from real Algerian course material.
 - An honest account of limits: small rare classes, label noise, and bias toward the members' own universities and handwriting.
-
-## Organization, timeline and deliverables
-
-We target the December 17 defense slot. December 10 leaves too little time for the evaluation the brief asks for.
-
-| Role | Responsibility | Member |
-| --- | --- | --- |
-| Data | Collection and scanning, labeling, split, dataset card | *TBD* |
-| Baseline and ensembles | Handcrafted descriptors, SVM / k-NN, bagging, boosting, stacking | *TBD* |
-| Representations | Autoencoder, pretrained backbones, SSL, linear probing | *TBD* |
-| Evaluation and retrieval | Metrics, CBIR, visualizations, error analysis | *TBD* |
-| Interface and report | Demo app, README, report assembly, slides | *TBD* |
-
-Every member works across the whole pipeline and can explain each stage at the defense.
-
-**Plan:**
-
-1. **Dec 5–6:** topic approval, Git repository, class definitions, start of scanning, public data downloaded.
-2. **Dec 7–8:** fixed split; handcrafted baseline with SVM / k-NN (safety net).
-3. **Dec 9–11:** pretrained embeddings with linear probing; convolutional autoencoder; SSL run on unlabeled pages.
-4. **Dec 12–13:** ensembles and stacking; CBIR on the best embeddings.
-5. **Dec 14–15:** domain-shift experiment, error analysis, demo app.
-6. **Dec 16:** report (15–20 pages) and slides finalized.
-7. **Dec 17:** 15-minute defense with a live demo.
-
-**Deliverables:** a Git repository with organized code, a README, requirements.txt and a regular commit history; a 15–20 page technical report (context, state of the art, methodology, results, analysis, limitations, bibliography); the defense with a working demo.
 
 ## Pipeline and demo
 
