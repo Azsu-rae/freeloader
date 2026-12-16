@@ -1,3 +1,5 @@
 kagglehub
 pillow
 matplotlib
+ipykernel
+ipywidgets
