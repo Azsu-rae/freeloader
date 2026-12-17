@@ -1,0 +1,4 @@
+train default   test default   accuracy 0.835
+train default   test degraded  accuracy 0.760
+train degraded  test default   accuracy 0.823
+train degraded  test degraded  accuracy 0.796

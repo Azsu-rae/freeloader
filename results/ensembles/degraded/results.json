@@ -1,0 +1,95 @@
+{
+ "patches": "degraded",
+ "runs": {
+  "single linear SVM (LBP+HOG)": {
+   "test_accuracy": 0.7965,
+   "test_macro_f1": 0.7961833419196706,
+   "style accuracy within arabic": 0.9023333333333333,
+   "style accuracy within latin": 0.838,
+   "script accuracy within handwritten": 0.8516666666666667,
+   "script accuracy within printed": 0.9546666666666667,
+   "accuracy_by_source": {
+    "printed_latin / rendered": 0.9866666666666667,
+    "printed_latin / rvl_cdip": 0.6106666666666667,
+    "printed_arabic / rendered": 0.8846666666666667,
+    "handwritten_latin / rvl_cdip": 0.7126666666666667,
+    "handwritten_arabic / ifnenit": 0.816,
+    "handwritten_arabic / khatt": 0.764
+   }
+  },
+  "bagging, 15 linear SVMs (LBP+HOG)": {
+   "test_accuracy": 0.7891666666666667,
+   "test_macro_f1": 0.7889292068021343,
+   "style accuracy within arabic": 0.893,
+   "style accuracy within latin": 0.8396666666666667,
+   "script accuracy within handwritten": 0.8466666666666667,
+   "script accuracy within printed": 0.9533333333333334,
+   "oob_accuracy": 0.78875,
+   "seconds": 79,
+   "accuracy_by_source": {
+    "printed_latin / rendered": 0.988,
+    "printed_latin / rvl_cdip": 0.6093333333333333,
+    "printed_arabic / rendered": 0.874,
+    "handwritten_latin / rvl_cdip": 0.712,
+    "handwritten_arabic / ifnenit": 0.7933333333333333,
+    "handwritten_arabic / khatt": 0.7506666666666667
+   }
+  },
+  "gradient boosting (LBP)": {
+   "test_accuracy": 0.8061666666666667,
+   "test_macro_f1": 0.8053506011137761,
+   "style accuracy within arabic": 0.9116666666666666,
+   "style accuracy within latin": 0.8406666666666667,
+   "script accuracy within handwritten": 0.869,
+   "script accuracy within printed": 0.948,
+   "iterations": 167,
+   "seconds": 4,
+   "accuracy_by_source": {
+    "printed_latin / rendered": 0.9573333333333334,
+    "printed_latin / rvl_cdip": 0.608,
+    "printed_arabic / rendered": 0.9006666666666666,
+    "handwritten_latin / rvl_cdip": 0.71,
+    "handwritten_arabic / ifnenit": 0.8213333333333334,
+    "handwritten_arabic / khatt": 0.8413333333333334
+   }
+  },
+  "gradient boosting (LBP+HOG)": {
+   "test_accuracy": 0.847,
+   "test_macro_f1": 0.8466038502782121,
+   "style accuracy within arabic": 0.945,
+   "style accuracy within latin": 0.8626666666666667,
+   "script accuracy within handwritten": 0.8936666666666667,
+   "script accuracy within printed": 0.9733333333333334,
+   "iterations": 147,
+   "seconds": 61,
+   "accuracy_by_source": {
+    "printed_latin / rendered": 0.9773333333333334,
+    "printed_latin / rvl_cdip": 0.6453333333333333,
+    "printed_arabic / rendered": 0.9393333333333334,
+    "handwritten_latin / rvl_cdip": 0.7633333333333333,
+    "handwritten_arabic / ifnenit": 0.892,
+    "handwritten_arabic / khatt": 0.856
+   }
+  },
+  "stacking (SVM-LBP, SVM-HOG, GB-LBP)": {
+   "test_accuracy": 0.8361666666666666,
+   "test_macro_f1": 0.8360242032374867,
+   "style accuracy within arabic": 0.9346666666666666,
+   "style accuracy within latin": 0.8563333333333333,
+   "script accuracy within handwritten": 0.8856666666666667,
+   "script accuracy within printed": 0.9716666666666667,
+   "seconds": 100,
+   "oof_accuracy_svm_lbp": 0.6924166666666667,
+   "oof_accuracy_svm_hog": 0.7177916666666667,
+   "oof_accuracy_hgb_lbp": 0.800375,
+   "accuracy_by_source": {
+    "printed_latin / rendered": 0.9826666666666667,
+    "printed_latin / rvl_cdip": 0.6266666666666667,
+    "printed_arabic / rendered": 0.9246666666666666,
+    "handwritten_latin / rvl_cdip": 0.7553333333333333,
+    "handwritten_arabic / ifnenit": 0.8826666666666667,
+    "handwritten_arabic / khatt": 0.8373333333333334
+   }
+  }
+ }
+}

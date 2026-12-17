@@ -1,0 +1,58 @@
+features: 16 s; dims lbp 224, hog 1980, lbp+hog 2204
+
+lbp: C=0.01  test accuracy 0.687  macro-F1 0.686
+  style accuracy within arabic: 0.837
+  style accuracy within latin: 0.807
+  script accuracy within handwritten: 0.750
+  script accuracy within printed: 0.875
+  printed_latin / rendered: 0.903
+  printed_latin / rvl_cdip: 0.557
+  printed_arabic / rendered: 0.770
+  handwritten_latin / rvl_cdip: 0.597
+  handwritten_arabic / ifnenit: 0.644
+  handwritten_arabic / khatt: 0.657
+  confusion (rows = true): ['printed_latin', 'printed_arabic', 'handwritten_latin', 'handwritten_arabic']
+    [1095, 132, 201, 72]
+    [117, 1155, 54, 174]
+    [206, 101, 895, 298]
+    [86, 174, 264, 976]
+
+hog: C=0.001  test accuracy 0.714  macro-F1 0.713
+  style accuracy within arabic: 0.820
+  style accuracy within latin: 0.811
+  script accuracy within handwritten: 0.795
+  script accuracy within printed: 0.932
+  printed_latin / rendered: 0.965
+  printed_latin / rvl_cdip: 0.551
+  printed_arabic / rendered: 0.814
+  handwritten_latin / rvl_cdip: 0.679
+  handwritten_arabic / ifnenit: 0.679
+  handwritten_arabic / khatt: 0.527
+  confusion (rows = true): ['printed_latin', 'printed_arabic', 'handwritten_latin', 'handwritten_arabic']
+    [1137, 59, 236, 68]
+    [52, 1221, 25, 202]
+    [201, 61, 1019, 219]
+    [53, 261, 282, 904]
+
+lbp+hog: C=0.001  test accuracy 0.796  macro-F1 0.796
+  style accuracy within arabic: 0.904
+  style accuracy within latin: 0.840
+  script accuracy within handwritten: 0.849
+  script accuracy within printed: 0.954
+  printed_latin / rendered: 0.985
+  printed_latin / rvl_cdip: 0.615
+  printed_arabic / rendered: 0.885
+  handwritten_latin / rvl_cdip: 0.717
+  handwritten_arabic / ifnenit: 0.812
+  handwritten_arabic / khatt: 0.755
+  confusion (rows = true): ['printed_latin', 'printed_arabic', 'handwritten_latin', 'handwritten_arabic']
+    [1200, 43, 209, 48]
+    [31, 1327, 15, 127]
+    [172, 52, 1076, 200]
+    [24, 123, 178, 1175]
+
+source identification inside a class (lbp+hog, 5-fold CV on train):
+  printed_latin: rendered vs rvl_cdip  accuracy 0.913 (chance 0.500)
+  handwritten_arabic: ifnenit vs khatt  accuracy 0.813 (chance 0.500)
+
+written to /home/asura/projects/asura-mlkit/classes/RFVI/project/results/baseline/v2-degraded/results.json

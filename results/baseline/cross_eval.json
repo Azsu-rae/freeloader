@@ -1,0 +1,22 @@
+{
+ "train default / test default": {
+  "C": 0.01,
+  "accuracy": 0.8353333333333334,
+  "macro_f1": 0.8345763637954867
+ },
+ "train default / test degraded": {
+  "C": 0.01,
+  "accuracy": 0.7605,
+  "macro_f1": 0.7578179408285878
+ },
+ "train degraded / test default": {
+  "C": 0.001,
+  "accuracy": 0.8231666666666667,
+  "macro_f1": 0.8230392352830924
+ },
+ "train degraded / test degraded": {
+  "C": 0.001,
+  "accuracy": 0.7965,
+  "macro_f1": 0.7961833419196706
+ }
+}

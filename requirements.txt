@@ -3,3 +3,11 @@ pillow
 matplotlib
 ipykernel
 ipywidgets
+numpy
+pandas
+pyarrow
+scipy
+scikit-learn
+scikit-image
+joblib
+torch  # only for rfvi.autoencoder; currently run from the parent asura-mlkit venv

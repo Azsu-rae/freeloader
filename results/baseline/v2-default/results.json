@@ -1,0 +1,297 @@
+{
+ "classes": [
+  "printed_latin",
+  "printed_arabic",
+  "handwritten_latin",
+  "handwritten_arabic"
+ ],
+ "n": {
+  "train": 24000,
+  "val": 6000,
+  "test": 6000
+ },
+ "runs": {
+  "lbp": {
+   "C": 0.01,
+   "val_accuracy_by_C": {
+    "0.0001": 0.74,
+    "0.001": 0.7558333333333334,
+    "0.01": 0.761,
+    "0.1": 0.759
+   },
+   "test_accuracy": 0.754,
+   "test_macro_f1": 0.7520685701440359,
+   "per_class": {
+    "printed_latin": {
+     "precision": 0.7882913546630361,
+     "recall": 0.772,
+     "f1-score": 0.7800606264735601,
+     "support": 1500.0
+    },
+    "printed_arabic": {
+     "precision": 0.8009168303863785,
+     "recall": 0.8153333333333334,
+     "f1-score": 0.8080607862570202,
+     "support": 1500.0
+    },
+    "handwritten_latin": {
+     "precision": 0.6950570342205323,
+     "recall": 0.6093333333333333,
+     "f1-score": 0.6493783303730017,
+     "support": 1500.0
+    },
+    "handwritten_arabic": {
+     "precision": 0.7276494967436353,
+     "recall": 0.8193333333333334,
+     "f1-score": 0.770774537472562,
+     "support": 1500.0
+    },
+    "accuracy": 0.754,
+    "macro avg": {
+     "precision": 0.7529786790033957,
+     "recall": 0.754,
+     "f1-score": 0.7520685701440359,
+     "support": 6000.0
+    },
+    "weighted avg": {
+     "precision": 0.7529786790033955,
+     "recall": 0.754,
+     "f1-score": 0.7520685701440359,
+     "support": 6000.0
+    }
+   },
+   "confusion": [
+    [
+     1158,
+     102,
+     202,
+     38
+    ],
+    [
+     85,
+     1223,
+     44,
+     148
+    ],
+    [
+     202,
+     110,
+     914,
+     274
+    ],
+    [
+     24,
+     92,
+     155,
+     1229
+    ]
+   ],
+   "style accuracy within arabic": 0.8973333333333333,
+   "style accuracy within latin": 0.816,
+   "script accuracy within handwritten": 0.8123333333333334,
+   "script accuracy within printed": 0.9103333333333333,
+   "accuracy_by_source": {
+    "printed_latin / rendered": 0.9386666666666666,
+    "printed_latin / rvl_cdip": 0.6053333333333333,
+    "printed_arabic / rendered": 0.8153333333333334,
+    "handwritten_latin / rvl_cdip": 0.6093333333333333,
+    "handwritten_arabic / ifnenit": 0.7626666666666667,
+    "handwritten_arabic / khatt": 0.876
+   }
+  },
+  "hog": {
+   "C": 0.001,
+   "val_accuracy_by_C": {
+    "0.0001": 0.7195,
+    "0.001": 0.7373333333333333,
+    "0.01": 0.7363333333333333,
+    "0.1": 0.7341666666666666
+   },
+   "test_accuracy": 0.7281666666666666,
+   "test_macro_f1": 0.7275689307252442,
+   "per_class": {
+    "printed_latin": {
+     "precision": 0.7976273551988835,
+     "recall": 0.762,
+     "f1-score": 0.7794067507671326,
+     "support": 1500.0
+    },
+    "printed_arabic": {
+     "precision": 0.7748427672955975,
+     "recall": 0.8213333333333334,
+     "f1-score": 0.7974110032362459,
+     "support": 1500.0
+    },
+    "handwritten_latin": {
+     "precision": 0.6641414141414141,
+     "recall": 0.7013333333333334,
+     "f1-score": 0.682230869001297,
+     "support": 1500.0
+    },
+    "handwritten_arabic": {
+     "precision": 0.6762383345297918,
+     "recall": 0.628,
+     "f1-score": 0.6512270998963015,
+     "support": 1500.0
+    },
+    "accuracy": 0.7281666666666666,
+    "macro avg": {
+     "precision": 0.7282124677914217,
+     "recall": 0.7281666666666667,
+     "f1-score": 0.7275689307252442,
+     "support": 6000.0
+    },
+    "weighted avg": {
+     "precision": 0.7282124677914218,
+     "recall": 0.7281666666666666,
+     "f1-score": 0.7275689307252443,
+     "support": 6000.0
+    }
+   },
+   "confusion": [
+    [
+     1143,
+     56,
+     237,
+     64
+    ],
+    [
+     50,
+     1232,
+     24,
+     194
+    ],
+    [
+     188,
+     67,
+     1052,
+     193
+    ],
+    [
+     52,
+     235,
+     271,
+     942
+    ]
+   ],
+   "style accuracy within arabic": 0.8316666666666667,
+   "style accuracy within latin": 0.8146666666666667,
+   "script accuracy within handwritten": 0.8056666666666666,
+   "script accuracy within printed": 0.9353333333333333,
+   "accuracy_by_source": {
+    "printed_latin / rendered": 0.968,
+    "printed_latin / rvl_cdip": 0.556,
+    "printed_arabic / rendered": 0.8213333333333334,
+    "handwritten_latin / rvl_cdip": 0.7013333333333334,
+    "handwritten_arabic / ifnenit": 0.6866666666666666,
+    "handwritten_arabic / khatt": 0.5693333333333334
+   }
+  },
+  "lbp+hog": {
+   "C": 0.001,
+   "val_accuracy_by_C": {
+    "0.0001": 0.8241666666666667,
+    "0.001": 0.841,
+    "0.01": 0.8403333333333334,
+    "0.1": 0.8356666666666667
+   },
+   "test_accuracy": 0.8376666666666667,
+   "test_macro_f1": 0.836746709272076,
+   "per_class": {
+    "printed_latin": {
+     "precision": 0.85997171145686,
+     "recall": 0.8106666666666666,
+     "f1-score": 0.8345916266300618,
+     "support": 1500.0
+    },
+    "printed_arabic": {
+     "precision": 0.8967286722257858,
+     "recall": 0.932,
+     "f1-score": 0.9140241909120628,
+     "support": 1500.0
+    },
+    "handwritten_latin": {
+     "precision": 0.7610803324099723,
+     "recall": 0.7326666666666667,
+     "f1-score": 0.7466032608695652,
+     "support": 1500.0
+    },
+    "handwritten_arabic": {
+     "precision": 0.8294377763739734,
+     "recall": 0.8753333333333333,
+     "f1-score": 0.8517677586766137,
+     "support": 1500.0
+    },
+    "accuracy": 0.8376666666666667,
+    "macro avg": {
+     "precision": 0.8368046231166479,
+     "recall": 0.8376666666666667,
+     "f1-score": 0.836746709272076,
+     "support": 6000.0
+    },
+    "weighted avg": {
+     "precision": 0.8368046231166478,
+     "recall": 0.8376666666666667,
+     "f1-score": 0.8367467092720758,
+     "support": 6000.0
+    }
+   },
+   "confusion": [
+    [
+     1216,
+     47,
+     214,
+     23
+    ],
+    [
+     16,
+     1398,
+     13,
+     73
+    ],
+    [
+     168,
+     59,
+     1099,
+     174
+    ],
+    [
+     14,
+     55,
+     118,
+     1313
+    ]
+   ],
+   "style accuracy within arabic": 0.9483333333333334,
+   "style accuracy within latin": 0.8453333333333334,
+   "script accuracy within handwritten": 0.8783333333333333,
+   "script accuracy within printed": 0.967,
+   "accuracy_by_source": {
+    "printed_latin / rendered": 0.98,
+    "printed_latin / rvl_cdip": 0.6413333333333333,
+    "printed_arabic / rendered": 0.932,
+    "handwritten_latin / rvl_cdip": 0.7326666666666667,
+    "handwritten_arabic / ifnenit": 0.848,
+    "handwritten_arabic / khatt": 0.9026666666666666
+   }
+  }
+ },
+ "source_identification": {
+  "printed_latin": {
+   "sources": [
+    "rendered",
+    "rvl_cdip"
+   ],
+   "cv_accuracy": 0.9573333333333334,
+   "chance": 0.5
+  },
+  "handwritten_arabic": {
+   "sources": [
+    "ifnenit",
+    "khatt"
+   ],
+   "cv_accuracy": 0.85,
+   "chance": 0.5
+  }
+ }
+}

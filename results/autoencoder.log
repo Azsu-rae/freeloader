@@ -1,0 +1,17 @@
+epoch   5  train 0.2573  val 0.2580
+epoch  10  train 0.2509  val 0.2532
+epoch  15  train 0.2485  val 0.2515
+epoch  20  train 0.2471  val 0.2510
+epoch  25  train 0.2458  val 0.2509
+epoch  30  train 0.2449  val 0.2506
+
+linear probe on autoencoder codes: C=0.01  test accuracy 0.698  macro-F1 0.697
+  printed_latin / rendered: 0.887
+  printed_latin / rvl_cdip: 0.489
+  printed_arabic / rendered: 0.871
+  handwritten_latin / rvl_cdip: 0.540
+  handwritten_arabic / ifnenit: 0.639
+  handwritten_arabic / khatt: 0.743
+  source identification inside printed_latin: 0.946
+  source identification inside handwritten_arabic: 0.722
+written to /home/asura/projects/asura-mlkit/classes/RFVI/project/results/autoencoder/degraded

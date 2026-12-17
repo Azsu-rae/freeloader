@@ -7,3 +7,6 @@
 
 __marimo__/
 __pycache__/
+
+data/
+results/**/*.pt
