@@ -2,24 +2,22 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 from manim import *
 from manim_slides import Slide
 
+from palette import COLORS
+
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "data" / "slides" / "assets"
-INCOMING = ROOT / "data" / "slides" / "incoming"  # put NAME.png here to fill the slot NAME (see README.md)
+INCOMING = ROOT / "data" / "slides" / "incoming"  # real outputs: NAME.png fills the slot NAME (see README.md)
+EXAMPLES = ROOT / "data" / "slides" / "examples"  # temporary pictures, replaced by the ones above
+USE_EXAMPLES = os.environ.get("SLIDES_EXAMPLES", "1") == "1"  # 0: honest holes instead of examples
 
 PAPER, INK, SOFT, LINE, CARD = "#FBFAF7", "#1C2430", "#5F6B7A", "#D5D3CB", "#FFFFFF"
-ACCENT = "#2A78D6"
-# One color per label, the same in every slide. The four writing colors are told apart by color-blind people too
-# (checked); the layout ones always carry their name.
-COLORS = {
-    "printed_latin": "#2A78D6", "printed_arabic": "#4A3AA7",
-    "handwritten_latin": "#EDA100", "handwritten_arabic": "#1BAF7A",
-    "text": "#5F6B7A", "table": "#B3261E", "figure": "#C2408A", "formula": "#0E7C86",
-}
+ACCENT, WARN = "#2A78D6", "#F2C230"
 NAMES = {k: k.replace("_", " ") for k in COLORS}
 FONT = "Noto Sans"
 
@@ -31,6 +29,19 @@ Text.set_default(font=FONT, color=INK)
 def results(path: str) -> dict:
     """A results file of the project: the numbers on the slides are read, never typed."""
     return json.loads((ROOT / "results" / path).read_text())
+
+
+def outcome(path: str) -> tuple[dict, bool]:
+    """(content, is it real?): the results file once it exists; until then the invented values of examples.json."""
+    if (ROOT / "results" / path).exists():
+        return results(path), True
+    return (json.loads((Path(__file__).parent / "examples.json").read_text())[path] if USE_EXAMPLES else {}), False
+
+
+def badge(size: float = 17) -> VGroup:
+    """Goes on everything that was not produced by running the code."""
+    t = txt("EXAMPLE, NOT A RESULT  ·  invented values", size, INK, BOLD)
+    return VGroup(BackgroundRectangle(t, color=WARN, fill_opacity=1, buff=0.1), t)
 
 
 FACTS = json.loads((ASSETS / "facts.json").read_text()) if (ASSETS / "facts.json").exists() else {}
@@ -87,8 +98,11 @@ def pending(title: str, what: str, width: float = 5, height: float = 3.5) -> Gro
 
 
 def slot(name: str, title: str, what: str, width: float = 5, height: float = 3.5) -> Group:
-    """The output of an approach: data/slides/incoming/NAME.png once it exists, a marked hole until then."""
+    """The output of an approach: incoming/NAME.png once it exists; until then an example (the mark is part of the
+    picture: see examples.py), or a hole when examples are off."""
     path = INCOMING / f"{name}.png"
+    if not path.exists() and USE_EXAMPLES:
+        path = EXAMPLES / f"{name}.png"
     if not path.exists():
         return pending(title, what, width, height)
     im = ImageMobject(str(path)).scale_to_fit_height(height)

@@ -33,7 +33,7 @@ def workers(gb_each: float = 1.0, most: int = 8) -> int:
     cores = cores if cores <= 4 else cores // 2
     free = _memory("MemAvailable") - 3
     fit = most if free == float("inf") else int(free / gb_each)
-    return max(1, min(most, cores, fit))
+    return max(1, min(2 if SMOKE else most, cores, fit))
 
 
 def heavy() -> None:

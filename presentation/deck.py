@@ -12,10 +12,36 @@ sys.path.insert(0, str(Path(__file__).parent))
 from theme import *  # noqa: E402,F403  (manim's own convention)
 
 DECK = ["Opening", "Problem", "TwoQuestions", "LayoutBaseline", "LayoutDetector", "WritingData", "Handcrafted",
-        "Ensembles", "Shortcut", "Autoencoder", "FrozenFeatures", "LaterSteps", "CrossSource", "Fusion", "Cost",
-        "Closing"]
+        "Ensembles", "Shortcut", "SameTreatment", "Autoencoder", "FrozenFeatures", "LaterSteps", "CrossSource", "Fusion",
+        "Cost", "Targets", "Closing"]
 WRITING = ["printed_latin", "printed_arabic", "handwritten_latin", "handwritten_arabic"]
 LAYOUT = ["text", "table", "figure", "formula"]
+PLACEHOLDER = "PLACEHOLDER: the code has not run yet. Say so, and do not comment on the values."
+
+
+def placed(chart: Mobject, real: bool) -> VGroup:
+    """A chart, with the yellow badge on top as long as its values are invented."""
+    return VGroup(chart) if real else VGroup(chart, badge().next_to(chart, UP, buff=0.3))
+
+
+def cross(data: dict, method: str, where: str) -> float:
+    """Mean of the two directions of the cross-source test. where: other (new sources) or own (same sources)"""
+    return sum(data[d][method][where]["macro_f1"] for d in ("g1_to_g2", "g2_to_g1")) / 2
+
+
+def paired(rows: list[tuple[str, float, float]], keys: tuple[str, str], width: float = 6) -> VGroup:
+    """Two thin bars per row: the main score in color, the other in gray."""
+    out = VGroup()
+    for i, (name, main, other) in enumerate(rows):
+        a, b = (Rectangle(width=max(width * v, 0.02), height=0.24, stroke_width=0, fill_opacity=1, fill_color=c)
+                for v, c in ((main, ACCENT), (other, "#A9B4C2")))
+        a.move_to(DOWN * i * 0.78, aligned_edge=LEFT)
+        b.next_to(a, DOWN, buff=0.04, aligned_edge=LEFT)
+        out.add(VGroup(txt(name, 20).next_to(VGroup(a, b), LEFT, buff=0.2).set_y((a.get_y() + b.get_y()) / 2), a, b,
+                       txt(pct(main, 0), 18, weight=BOLD).next_to(a, RIGHT, buff=0.12),
+                       txt(pct(other, 0), 16, SOFT).next_to(b, RIGHT, buff=0.12)))
+    key = legend(["main", "other"], 18, {"main": keys[0], "other": keys[1]}, {"main": ACCENT, "other": "#A9B4C2"})
+    return VGroup(out, key.next_to(out, DOWN, buff=0.35))
 
 
 class Opening(Page):
@@ -89,12 +115,20 @@ class LayoutBaseline(Page):
                           .move_to(im.get_corner(UL) + RIGHT * (x + w / 2) * im.width + DOWN * (y + h / 2) * im.height)
                           for x, y, w, h in FACTS["a0_blocks"]])
         self.step(FadeIn(pages[3], shift=RIGHT * 0.3), FadeIn(caps[3]), Create(blocks, lag_ratio=0.02), run_time=1.5)
-        say = txt("4. about 15 measurements per block (size, rules, crossings, line spacing) into a random forest, "
+        say = txt("4. 22 measurements per block (size, rules, crossings, line spacing) into a random forest, "
                   "with its out-of-bag error", 20, width=12.8)
         self.step(FadeIn(say.to_edge(DOWN, buff=0.75)))
-        self.head("A0  ·  Result")
-        self.play(FadeIn(slot("a0_output", "A0: random forest on blocks", "labelled blocks and feature importances",
-                              11, 5)))
+        data, real = outcome("layout/forest.json")
+        self.head("A0  ·  Labelled blocks, and what makes a table a table", notes="" if real else PLACEHOLDER)
+        out = slot("a0_output", "A0: random forest on blocks", "labelled blocks", 5, 5.9).to_edge(LEFT, buff=0.6).shift(DOWN * 0.3)
+        self.play(FadeIn(out))
+        if data:
+            top = list(data["importance"].items())[:6]
+            chart = bars([(k.replace("_", " "), v) for k, v in top], width=3.2, top=max(v for _, v in top), size=19,
+                         show=lambda v: pct(v, 0))
+            side = VGroup(txt("weight in the decisions of the forest", 21, weight=BOLD), chart,
+                          txt(f"out-of-bag accuracy on blocks: {pct(data['oob_accuracy'], 0)}", 20)).arrange(DOWN, buff=0.4)
+            self.step(FadeIn(placed(side, real).next_to(out, RIGHT, buff=0.7)))
 
 
 class LayoutDetector(Page):
@@ -105,17 +139,44 @@ class LayoutDetector(Page):
         out = slot("a1_output", "A1: YOLO11n output", "the same page, with the boxes found", page.width, 5.1)
         out.next_to(page, RIGHT, buff=0.3)
         caps = VGroup(txt("truth", 18, SOFT).next_to(page, DOWN, buff=0.12), txt("found", 18, SOFT).next_to(out, DOWN, buff=0.12))
-        info = bullets("pre-trained on photos, fine-tuned", "2.6 M parameters", "4 classes", "no mirroring: mirrored\nwriting does not exist",
+        info = bullets("pre-trained on photos, fine-tuned", "2.6 M parameters, 4 classes", "8,000 training pages", "no mirroring: mirrored\nwriting does not exist",
                        size=19).next_to(out, RIGHT, buff=0.45).shift(UP * 0.6)
         keys = legend(LAYOUT, 17).arrange(DOWN, buff=0.14, aligned_edge=LEFT).next_to(info, DOWN, buff=0.6, aligned_edge=LEFT)
         self.play(FadeIn(page), FadeIn(caps[0]), Create(truth, lag_ratio=0.05), FadeIn(info), FadeIn(keys))
-        self.step(FadeIn(out), FadeIn(caps[1]))
+        self.step(FadeIn(out), FadeIn(caps[1]), notes=PLACEHOLDER if not (INCOMING / "a1_output.png").exists() else "")
         self.head("A1  ·  It has hardly seen any handwriting: does it matter?",
-                  notes="DocLayNet has almost no handwriting. In a very short trial a signature came out as a figure.")
-        pair = Group(slot("a1_without_handwriting", "Trained on DocLayNet only", "handwriting called a figure?", 5.8, 4),
-                     slot("a1_with_handwriting", "Handwriting pasted in training", "labelled as text", 5.8, 4)).arrange(RIGHT, buff=0.5)
-        self.play(FadeIn(pair))
-        self.play(FadeIn(txt("Measure: how often handwriting is called table, figure or formula", 22).next_to(pair, DOWN, buff=0.4)))
+                  notes="DocLayNet has almost no handwriting. In a very short trial a signature came out as a figure. "
+                        "Same pages, same seed: only the pasted handwriting changes.")
+        pair = Group(*[Group(txt(title, 20, weight=BOLD), slot(name, title, what, 4.2, 4.9)).arrange(DOWN, buff=0.15)
+                       for name, title, what in [("a1_without_handwriting", "trained on DocLayNet only", "handwriting called a figure?"),
+                                                 ("a1_with_handwriting", "handwriting pasted on half the pages", "labelled as text")]])
+        pair.arrange(RIGHT, buff=0.35).to_edge(LEFT, buff=0.5).shift(DOWN * 0.1)
+        data, real = outcome("layout/results.json")
+        self.play(FadeIn(pair[0]))
+        self.step(FadeIn(pair[1]))
+        say = txt("Measure: share of the handwritten ink\ntaken for a table, figure or formula", 19)
+        side = VGroup(say)
+        if data:
+            side.add(bars([("without", data["clean"]["mixed_test"]["handwriting_ink"]), ("with", data["hand"]["mixed_test"]["handwriting_ink"])],
+                          width=1.6, top=max(data[m]["mixed_test"]["handwriting_ink"] for m in ("clean", "hand")), size=18,
+                          show=lambda v: pct(v, 0)))
+            side.arrange(DOWN, buff=0.4)
+            if not real:
+                side.add(badge(12).next_to(side, UP, buff=0.3))
+        side.next_to(pair, RIGHT, buff=0.3)
+        if side.get_right()[0] > 6.85:
+            side.scale_to_fit_width(6.85 - pair.get_right()[0] - 0.3).next_to(pair, RIGHT, buff=0.3)
+        self.step(FadeIn(side))
+
+        if data:
+            self.head("A  ·  Does the detector beat the baseline?", "AP50-95 on the 4,993 DocLayNet test pages. "
+                      "Same measure for both models", notes="" if real else PLACEHOLDER)
+            kept = data["chosen"]
+            chart = paired([(k, data[kept]["test"][k]["AP50-95"], data["forest"]["test"][k]["AP50-95"]) for k in LAYOUT[1:]],
+                           ("YOLO11n", "random forest on blocks"), 7)
+            self.play(FadeIn(placed(chart, real).move_to(UP * 0.5)))
+            self.step(FadeIn(txt("Goals fixed before training: 75 for tables, 65 for figures, 55 for formulas.\n"
+                                 "Between two human annotators: 77-81, 69-71, 83-85 (DocLayNet paper).", 21).to_edge(DOWN, buff=0.8)))
 
 
 class WritingData(Page):
@@ -208,9 +269,42 @@ class Shortcut(Page):
             rows.append((f"{NAMES[c]}, {names[s]}", v))
         chart = bars(rows, width=5.6, thick=0.4, gap=0.26, size=20, highlight={0, 1}).move_to(UP * 0.7)
         self.play(FadeIn(chart))
+        self.add(txt("RVL-CDIP print also suffered from a bug of ours: next slide", 15, SOFT).next_to(chart, DOWN, buff=0.15))
         say = VGroup(txt(f"The same features tell the two printed Latin sources apart {pct(ident, 0)} of the time (chance: 50%).", 22),
                      txt("So the ordinary score is not enough: we must test on sources never seen in training.", 22, weight=BOLD))
         self.step(FadeIn(say.arrange(DOWN, buff=0.25).to_edge(DOWN, buff=0.8)))
+
+
+class SameTreatment(Page):
+    def construct(self):
+        c = FACTS.get("cleaning", {"first": 0, "new": 0})
+        self.head("A bug of ours: the first cleaner erased small print", "Page: RVL-CDIP. Erased on this page: "
+                  f"{pct(c['first'], 0)} of the ink, then {pct(c['new'], 0)}. Medians over 150 printed pages",
+                  notes="It removed ruled lines, and took dense rows of small letters for rules. This page is one of the worst. "
+                        "The scores of the handcrafted models on RVL-CDIP print were measured with the first cleaner.")
+        shown = Group(*[Group(txt(t, 20, weight=BOLD), picture(f"clean_{n}", width=4.2)).arrange(DOWN, buff=0.15)
+                        for n, t in [("before", "scan"), ("first", "first cleaner"), ("new", "new cleaner")]])
+        shown.arrange(RIGHT, buff=0.25).shift(UP * 0.95)
+        self.play(FadeIn(shown[0]))
+        self.step(FadeIn(shown[1], shift=RIGHT * 0.2))
+        self.step(FadeIn(shown[2], shift=RIGHT * 0.2))
+        # medians measured on 150 printed pages, APPROACH.md section 4.1
+        chart = bars([("first cleaner", 0.167), ("new cleaner", 0.041)], width=4, top=0.167, size=20, show=lambda v: pct(v, 0))
+        left = VGroup(txt("ink erased on a typical printed page", 20, weight=BOLD), chart).arrange(DOWN, buff=0.25)
+        say = txt("Our older scores on RVL-CDIP print\nwere measured on damaged text.\nWe report them as such.", 20)
+        self.step(FadeIn(VGroup(left, say).arrange(RIGHT, buff=0.9).move_to(DOWN * 2.45)))
+
+        self.head("Composed pages: the same treatment for every source", "Real lines from DocLayNet, freococo, IAM and IFN/ENIT. "
+                  "Real labels: they are known because we placed the lines",
+                  notes="Print is pasted too, so that pasted never means handwritten. These are true labels, not a model.")
+        page, color = picture("composed_page", height=5.5).to_edge(LEFT, buff=0.6), picture("composed_labels", height=5.5)
+        color.next_to(page, RIGHT, buff=0.25)
+        self.play(FadeIn(page))
+        self.step(FadeIn(color, shift=RIGHT * 0.2))
+        say = VGroup(bullets("only the ink is pasted,\nprint and handwriting alike", "same range of heights\nand of sharpness for all",
+                             "ruled, squared or plain paper\nunder every class", "1,640 pages, 11 sources", size=19),
+                     legend(WRITING, 17).arrange(DOWN, buff=0.12, aligned_edge=LEFT)).arrange(DOWN, buff=0.5, aligned_edge=LEFT)
+        self.step(FadeIn(say.next_to(color, RIGHT, buff=0.35)))
 
 
 class Autoencoder(Page):
@@ -297,14 +391,31 @@ class FrozenFeatures(Page):
         self.step(FadeIn(fails))
         nxt = txt("Next: from one class to four,\nthen the cross-source test.", 22)
         self.step(FadeIn(nxt.next_to(left, DOWN, buff=0.9, aligned_edge=LEFT)))
-        self.head("B1  ·  Four classes")
-        self.play(FadeIn(slot("b1_output", "B1: four classes", "one page colored by printed / handwritten, Latin / Arabic", 11, 5)))
+        self.head("B1  ·  Four classes: one mean per class, one shared covariance",
+                  notes="" if (INCOMING / "b1_output.png").exists() else PLACEHOLDER)
+        out = slot("b1_output", "B1: four classes", "one page colored by printed / handwritten, Latin / Arabic", 7.6, 5.6)
+        out.to_edge(LEFT, buff=0.6).shift(DOWN * 0.25)
+        say = VGroup(bullets("each cell goes to the nearest\nclass mean (Mahalanobis)", "a line takes the average\nof its cells",
+                             "far from all four: unknown", "no gradient, no epochs", size=20),
+                     legend(WRITING, 18).arrange(DOWN, buff=0.14, aligned_edge=LEFT)).arrange(DOWN, buff=0.6, aligned_edge=LEFT)
+        self.play(FadeIn(out), FadeIn(say.next_to(out, RIGHT, buff=0.5)))
 
 
 class LaterSteps(Page):
     def construct(self):
-        self.head("B2  ·  Stacking: do handcrafted features still add something?")
-        self.play(FadeIn(slot("b2_output", "B2: boosting + B1, out-of-fold", "keep it only if it gains at least 1 point", 11, 5)))
+        data, real = outcome("writing/dinov2.json")
+        self.head("B2  ·  Stacking: do handcrafted features still add something?", "Macro-F1 on lines from sources never seen in training",
+                  notes="" if real else PLACEHOLDER)
+        how = txt("A small model learns when to trust each one, from out-of-fold predictions.\n"
+                  "Folds are grouped by document. Kept only if it gains at least 1 point.", 22).to_edge(DOWN, buff=0.9)
+        if data:
+            chart = bars([("boosting on LBP + HOG", cross(data, "boosting", "other")), ("B1, DINOv2", cross(data, "gaussian", "other")),
+                          ("stacking of both", cross(data, "stacking", "other"))], width=6, thick=0.5, gap=0.35, highlight={2}, size=23,
+                         show=lambda v: pct(v, 1 if real else 0))
+            self.play(FadeIn(placed(chart, real).move_to(UP * 0.8)))
+        else:
+            self.play(FadeIn(pending("B2: boosting + B1, out-of-fold", "keep it only if it gains at least 1 point", 11, 3.6).shift(UP * 0.8)))
+        self.step(FadeIn(how))
         self.head("B3  ·  Distillation: keep the quality, drop the cost",
                   notes="The student sees a degraded page and must say what the teacher says of the clean one.")
 
@@ -320,7 +431,11 @@ class LaterSteps(Page):
         self.play(FadeIn(clean), FadeIn(teacher), GrowArrow(arrows[0]))
         self.step(FadeIn(bad), FadeIn(student), GrowArrow(arrows[1]))
         self.step(FadeIn(arrows[2]), FadeIn(same))
-        self.step(FadeIn(slot("b3_output", "B3: student vs teacher", "same page, both maps", 3.8, 4).to_edge(RIGHT, buff=0.4).shift(UP * 0.2)))
+        self.step(FadeIn(txt("The student learns to ignore the scanner: no label is used.\nGoal: at least 20 times faster on a processor, "
+                             "at most 2 points lost.", 22).to_edge(DOWN, buff=0.8)))
+        self.head("B3  ·  Same page, both models", notes="" if (INCOMING / "b3_output.png").exists() else PLACEHOLDER)
+        out = slot("b3_output", "B3: student vs teacher", "same page, both maps", 9, 5.6).shift(DOWN * 0.1)
+        self.play(FadeIn(out), FadeIn(legend(WRITING, 17).to_edge(DOWN, buff=0.3)))
 
 
 class CrossSource(Page):
@@ -346,8 +461,21 @@ class CrossSource(Page):
         back = VGroup(Arrow(b, a, color=ACCENT), txt("learn on 2, test on 1", 18).next_to((a + b) / 2, DOWN, buff=0.12))
         self.step(GrowArrow(go[0]), FadeIn(go[1]))
         self.step(ReplacementTransform(go, back))
-        self.head("Cross-source results")
-        self.play(FadeIn(slot("cross_source", "Macro-F1 on lines, B0 to B3", "cross-source first, ordinary score second", 11, 5)))
+        data, real = outcome("writing/dinov2.json")
+        small, real_small = outcome("writing/student.json")
+        self.head("Cross-source results", "Macro-F1 on lines, mean of the two directions", notes="" if real else PLACEHOLDER)
+        if not data:
+            self.play(FadeIn(pending("Macro-F1 on lines, B0 to B3", "cross-source first, ordinary score second", 11, 5)))
+            return
+        rows = [(n, cross(data, m, "other"), cross(data, m, "own")) for n, m in
+                [("B0  LBP + HOG, SVM", "svm"), ("B0  LBP + HOG, boosting", "boosting"), ("B1  DINOv2, Gaussians", "gaussian"),
+                 ("B1'  DINOv2, linear probe", "probe"), ("B2  stacking", "stacking")]]
+        if small and real == real_small:  # never an invented bar among measured ones
+            rows.append(("B3  student", cross(small, "gaussian", "other"), cross(small, "gaussian", "own")))
+        chart = placed(paired(rows, ("sources never seen", "same sources"), 5), real).move_to(DOWN * 0.15).to_edge(LEFT, buff=0.5)
+        self.play(FadeIn(chart))
+        self.step(FadeIn(txt("The gap between\nthe two bars is what\na model learned about\nits datasets, not about\nthe writing.", 21)
+                         .next_to(chart, RIGHT, buff=0.6)))
 
 
 class Fusion(Page):
@@ -367,8 +495,22 @@ class Fusion(Page):
             rules.scale_to_fit_width(7.6).to_edge(LEFT, buff=0.6)
         self.play(FadeIn(rules[0]))
         self.step(LaggedStart(*[FadeIn(r) for r in rules[1:]], lag_ratio=0.3))
-        self.step(FadeIn(slot("fusion_output", "Final output", "a real course page, seven labels", 4.5, 5.4).to_edge(RIGHT, buff=0.5)))
-        self.play(FadeIn(legend(WRITING + LAYOUT[1:], 15).to_edge(DOWN, buff=0.35)))
+        self.step(FadeIn(slot("fusion_output", "Final output", "a real course page, seven labels", 4.5, 5.6).to_edge(RIGHT, buff=0.5)
+                         .shift(DOWN * 0.1)), notes="" if (INCOMING / "fusion_output.png").exists() else PLACEHOLDER)
+        self.play(FadeIn(legend(WRITING + LAYOUT[1:], 15).to_edge(DOWN, buff=0.3)))
+        data, real = outcome("fusion/results.json")
+        if data:
+            self.head("The whole system, against a version without deep learning",
+                      "IoU on ink pixels, 400 composed pages (not real course pages). Thresholds set on 150 other pages",
+                      notes="" if real else PLACEHOLDER)
+            a, b = data["chosen"], data["no deep learning"]
+            chart = paired([(NAMES[k], a["iou"][k], b["iou"][k]) for k in WRITING + LAYOUT[1:]], ("our system", "no deep learning"), 5)
+            self.play(FadeIn(placed(chart.scale(0.82), real).move_to(DOWN * 0.3).to_edge(LEFT, buff=0.7)))
+            say = VGroup(txt("ink sent to the right reader", 21), txt(pct(a["right_reader"], 0), 60, ACCENT, BOLD),
+                         txt(f"without deep learning: {pct(b['right_reader'], 0)}", 20, SOFT)).arrange(DOWN, buff=0.2)
+            if not real:
+                say.add(badge(12).next_to(say, DOWN, buff=0.25))
+            self.step(FadeIn(say.move_to(RIGHT * 3.9)))
 
 
 class Cost(Page):
@@ -384,18 +526,55 @@ class Cost(Page):
                          .to_edge(DOWN, buff=1)))
 
 
+class Targets(Page):
+    """The goals are real and were written before any training. No example here: nothing is claimed before it is measured."""
+
+    def construct(self):
+        self.head("What we promised, before training", "APPROACH.md, section 7, written before any model of this plan was trained",
+                  notes="Fixed in advance so that we cannot move the goal afterwards. A missed goal is reported like the others.")
+        rows = [("A1  detector", "beats A0; table 75, figure 65, formula 55 or more", "1024 px once, then report"),
+                ("Pasted handwriting", "fewer handwriting errors, at most 1 point lost", "keep the version without"),
+                ("B1  DINOv2", "at least 5 points above handcrafted, cross-source", "keep boosting, lighter"),
+                ("B2  stacking", "at least 1 point above its best part", "drop it"),
+                ("B3  student", "at most 2 points below B1, at least 20 times faster", "DINOv2 at lower zoom")]
+        table = VGroup()
+        for i, cells in enumerate([("", "kept if", "otherwise"), *rows]):
+            y = 2.15 - i * 0.82
+            for x, c, size in zip((-6.5, -3.5, 3.4), cells, (21, 20, 20)):
+                if c:
+                    t = txt(c, size if i else 18, INK if i else SOFT, BOLD if i and x == -6.5 else NORMAL)
+                    table.add(t.move_to([x, y, 0], aligned_edge=LEFT))
+            table.add(Line([-6.5, y - 0.41, 0], [6.6, y - 0.41, 0], color=LINE, stroke_width=1.5))
+        self.play(FadeIn(table))
+        done = (ROOT / "results" / "summary.md").exists()
+        self.step(FadeIn(txt("Measured values: results/summary.md" if done else "Not measured yet: training comes next.", 24, weight=BOLD)
+                         .to_edge(DOWN, buff=0.75)))
+
+
 class Closing(Page):
     def construct(self):
-        self.head("Where we are")
-        done = VGroup(txt("Done", 26, weight=BOLD), bullets("handcrafted baseline and ensembles", "autoencoder and linear probe",
-                                                           "first DINOv2 heat maps (one class)", size=22))
-        todo = VGroup(txt("Next", 26, weight=BOLD), bullets("cross-source test of B0 and B1", "layout: A0, then YOLO11n",
-                                                           "stacking, distillation, fusion", "40 real course pages, opened once", size=22))
-        for c in (done, todo):
+        trained = (ROOT / "results" / "fusion" / "results.json").exists()
+        self.head("Where we are", notes="The laptop has 15 GB of memory and froze while preparing the data: training runs on Kaggle.")
+        done = VGroup(txt("Done and measured", 25, weight=BOLD),
+                      bullets("handcrafted baseline and ensembles", "autoencoder and linear probe", "DINOv2 heat maps, one class",
+                              "new page cleaner, 11 sources of lines,\ncomposed pages with exact labels",
+                              *(["A0, A1, B0 to B3, fusion"] if trained else []), size=20))
+        rest = [] if trained else [VGroup(txt("Written, not run yet", 25, weight=BOLD),
+                                          bullets("A0 and YOLO11n", "cross-source test, B0 to B3", "fusion, speed, report, demo", size=20))]
+        todo = VGroup(txt("Next", 25, weight=BOLD),
+                      bullets(*([] if trained else ["test every step, then train\non Kaggle"]),
+                              "50 real course pages from\nat least 8 people:\n10 to find bugs, 40 opened once", size=20))
+        cols = [done, *rest, todo]
+        for c in cols:
             c.arrange(DOWN, buff=0.35, aligned_edge=LEFT)
-        VGroup(done, todo).arrange(RIGHT, buff=1.2, aligned_edge=UP).shift(UP * 0.9)
+        row = VGroup(*cols).arrange(RIGHT, buff=0.7, aligned_edge=UP)
+        if row.width > 13:
+            row.scale_to_fit_width(13)
+        row.shift(UP * 1.1)
         self.play(FadeIn(done))
-        self.step(FadeIn(todo))
-        limits = VGroup(txt("Known limits", 26, weight=BOLD), bullets("handwritten formulas are not covered",
-                        "one label per line, even when Arabic and Latin are mixed", "writing on top of print is not separated", size=22))
-        self.step(FadeIn(limits.arrange(DOWN, buff=0.3, aligned_edge=LEFT).next_to(VGroup(done, todo), DOWN, buff=0.5, aligned_edge=LEFT)))
+        for c in cols[1:]:
+            self.step(FadeIn(c))
+        limits = VGroup(txt("Known limits", 25, weight=BOLD),
+                        bullets("composed pages are not real pages: only the 40 final pages count", "handwritten formulas are not covered",
+                                "one label per line, even when Arabic and Latin are mixed", "writing on top of print is not separated", size=20))
+        self.step(FadeIn(limits.arrange(DOWN, buff=0.25, aligned_edge=LEFT).next_to(row, DOWN, buff=0.5).align_to(row, LEFT)))

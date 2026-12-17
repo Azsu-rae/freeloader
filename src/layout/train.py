@@ -53,6 +53,8 @@ def main() -> None:
     settings.update({"sync": False})  # no usage statistics sent
     if not torch.cuda.is_available() and not SMOKE:
         raise SystemExit("Training needs a GPU.")
+    loaders = 0 if SMOKE else workers(1.5, most=4)  # 0: no helper process, the least memory
+    batch = 8 if SMOKE else args.batch
     WEIGHTS.mkdir(parents=True, exist_ok=True)
     link_missing()
     os.chdir(WEIGHTS)  # anything the library downloads lands here
@@ -63,11 +65,11 @@ def main() -> None:
     if finished:
         print("already trained")
     elif last.exists():
-        YOLO(str(last)).train(resume=True, data=str(data), workers=workers(1.5, most=4))
+        YOLO(str(last)).train(resume=True, data=str(data), workers=loaders)
     else:
         YOLO(str(WEIGHTS / "yolo11n.pt")).train(
-            data=str(data), imgsz=args.size, epochs=args.epochs, batch=args.batch, seed=SEED, cache=False,
-            workers=workers(1.5, most=4), project=str(RUNS), name=run.name, exist_ok=True,
+            data=str(data), imgsz=args.size, epochs=args.epochs, batch=batch, seed=SEED, cache=False,
+            workers=loaders, project=str(RUNS), name=run.name, exist_ok=True,
             fraction=0.02 if SMOKE else 1.0, close_mosaic=0 if SMOKE else 5,
             fliplr=0.0,  # mirrored writing does not exist
             mosaic=0.5, degrees=3, translate=0.1, scale=0.3, perspective=0.0003, hsv_h=0.01, hsv_s=0.3, hsv_v=0.4)

@@ -1,0 +1,18 @@
+{
+ "_note": "INVENTED, round values that only show what the slides will look like. They are not results, not predictions. Same structure as the files of results/, which replace them one by one as soon as they exist.",
+ "layout/forest.json": {"oob_accuracy": 0.7, "importance": {"longest_horizontal_rule": 0.2, "row_spacing_spread": 0.15, "blank_columns": 0.15, "gray_tones": 0.1, "ink_density": 0.1, "rule_crossings": 0.05}},
+ "layout/results.json": {
+  "chosen": "hand",
+  "forest": {"test": {"table": {"AP50-95": 0.3}, "figure": {"AP50-95": 0.3}, "formula": {"AP50-95": 0.1}}, "mixed_test": {"handwriting_ink": 0.3}},
+  "clean": {"test": {"table": {"AP50-95": 0.8}, "figure": {"AP50-95": 0.7}, "formula": {"AP50-95": 0.6}}, "mixed_test": {"handwriting_ink": 0.2}},
+  "hand": {"test": {"table": {"AP50-95": 0.8}, "figure": {"AP50-95": 0.7}, "formula": {"AP50-95": 0.6}}, "mixed_test": {"handwriting_ink": 0.1}}},
+ "writing/dinov2.json": {
+  "g1_to_g2": {"svm": {"own": {"macro_f1": 0.8}, "other": {"macro_f1": 0.5}}, "boosting": {"own": {"macro_f1": 0.85}, "other": {"macro_f1": 0.6}}, "gaussian": {"own": {"macro_f1": 0.9}, "other": {"macro_f1": 0.75}}, "probe": {"own": {"macro_f1": 0.9}, "other": {"macro_f1": 0.75}}, "stacking": {"own": {"macro_f1": 0.9}, "other": {"macro_f1": 0.75}}},
+  "g2_to_g1": {"svm": {"own": {"macro_f1": 0.8}, "other": {"macro_f1": 0.5}}, "boosting": {"own": {"macro_f1": 0.85}, "other": {"macro_f1": 0.6}}, "gaussian": {"own": {"macro_f1": 0.9}, "other": {"macro_f1": 0.75}}, "probe": {"own": {"macro_f1": 0.9}, "other": {"macro_f1": 0.75}}, "stacking": {"own": {"macro_f1": 0.9}, "other": {"macro_f1": 0.75}}}},
+ "writing/student.json": {
+  "g1_to_g2": {"gaussian": {"own": {"macro_f1": 0.85}, "other": {"macro_f1": 0.7}}},
+  "g2_to_g1": {"gaussian": {"own": {"macro_f1": 0.85}, "other": {"macro_f1": 0.7}}}},
+ "fusion/results.json": {
+  "chosen": {"mean_iou": 0.7, "right_reader": 0.8, "iou": {"printed_latin": 0.8, "printed_arabic": 0.8, "handwritten_latin": 0.7, "handwritten_arabic": 0.7, "table": 0.7, "figure": 0.7, "formula": 0.5}},
+  "no deep learning": {"mean_iou": 0.4, "right_reader": 0.5, "iou": {"printed_latin": 0.5, "printed_arabic": 0.5, "handwritten_latin": 0.4, "handwritten_arabic": 0.4, "table": 0.4, "figure": 0.4, "formula": 0.2}}}
+}

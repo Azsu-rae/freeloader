@@ -11,6 +11,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import LinearSVC
 
+from runtime import SMOKE
 from writing import CLASSES, SEED
 
 
@@ -71,7 +72,7 @@ def probe(C: float) -> Wrapped:
 
 
 def boosting(_=None) -> Wrapped:
-    return Wrapped(HistGradientBoostingClassifier(max_iter=150, learning_rate=0.1, max_features=0.1,
+    return Wrapped(HistGradientBoostingClassifier(max_iter=5 if SMOKE else 150, learning_rate=0.1, max_features=0.1,
                                                   early_stopping=False, random_state=SEED))
 
 

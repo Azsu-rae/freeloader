@@ -5,6 +5,7 @@ the pages belong to the datasets, which we do not redistribute).
 
 Run:  .venv/bin/python presentation/prepare.py            (keeps the heat maps already collected)
       .venv/bin/python presentation/prepare.py --refresh  (takes them again from data/novelty/heatmaps/)
+      .venv/bin/python presentation/prepare.py --only cleaning,composed
 
 Each step is independent: one whose inputs do not exist yet is reported and skipped.
 """
@@ -22,6 +23,8 @@ import pandas as pd
 from PIL import Image
 from scipy import ndimage as ndi
 
+from palette import COLORS
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 ASSETS = ROOT / "data" / "slides" / "assets"
@@ -37,6 +40,8 @@ HEATMAPS = {  # name in the slides -> heat map; chosen to hold no private addres
     "fail_rules": "handwritten_01",
     "fail_table": "printed_11",
 }
+CLEANED_PAGE = "imagesc/c/i/w/ciw06d00/50531017-1017"  # printed RVL-CDIP page whose small print the first cleaner erased
+COMPOSED_PAGE = ("g2_val", 1)  # ruled paper, the four kinds of writing
 BANK_SOURCES = ["rvl_print", "openiti", "rimes", "khatt", "doclaynet", "freococo", "iam", "ifnenit"]
 
 facts: dict = {}
@@ -201,17 +206,53 @@ def lines() -> None:
         raise FileNotFoundError("no line for " + ", ".join(missing))
 
 
+def cleaning() -> None:
+    """The same part of a page after the first cleaner (rfvi.patches) and after the new one (writing.pages)."""
+    from rfvi.manifests import RVL_DIR
+    from rfvi.patches import clean_page as first, ink_mask, load_gray
+    from writing.pages import clean_page as new
+
+    gray = load_gray(str(RVL_DIR / "images" / f"{CLEANED_PAGE}.tif"))
+    ink = ink_mask(gray)
+    after = {"first": first(gray)[1], "new": new(gray) > 0.4}
+    facts["cleaning"] = {k: float(1 - (v & ink).sum() / ink.sum()) for k, v in after.items()}  # share of ink erased
+    h, w = gray.shape
+    part = slice(int(0.28 * h), int(0.62 * h)), slice(int(0.06 * w), int(0.97 * w))
+    for name, mask in (("before", ink), *after.items()):
+        save(~mask[part] * 255, f"clean_{name}", 2)
+
+
+def composed() -> None:
+    """A composed page, and the same page with the exact label of its ink."""
+    import cv2
+
+    name, i = COMPOSED_PAGE
+    folder = ROOT / "data" / "writing" / "pages" / name
+    page = cv2.imread(str(folder / f"{i:04d}.png"), 0)
+    number = cv2.imread(str(folder / f"{i:04d}_lines.png"), cv2.IMREAD_UNCHANGED)
+    lines = pd.read_parquet(folder / "lines.parquet")
+    lines = lines[lines["page"] == i].set_index("line")["cls"]
+    save(page, "composed_page")
+    color = np.full((*page.shape, 3), 255, np.uint8)
+    for k, cls in lines.items():
+        color[number == k] = [int(COLORS[cls][j:j + 2], 16) for j in (1, 3, 5)]
+    save(color, "composed_labels")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--refresh", action="store_true", help="take the heat maps again")
+    parser.add_argument("--only", default="", help="comma-separated steps")
     args = parser.parse_args()
     ASSETS.mkdir(parents=True, exist_ok=True)
     path = ASSETS / "facts.json"
     if path.exists():
         facts.update(json.loads(path.read_text()))
     skipped = 0
-    for step in [layout, patches, autoencoder, lambda: heatmaps(args.refresh), lines]:
+    for step in [layout, patches, autoencoder, lambda: heatmaps(args.refresh), lines, cleaning, composed]:
         name = step.__name__.replace("<lambda>", "heatmaps")
+        if args.only and name not in args.only.split(","):
+            continue
         try:
             step()
             print(f"ok       {name}")
