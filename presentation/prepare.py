@@ -1,0 +1,226 @@
+"""Collect the real images and numbers shown in the slides.
+
+Everything comes from the project's own outputs; nothing is drawn by hand. Writes to data/slides/assets/ (git-ignored:
+the pages belong to the datasets, which we do not redistribute).
+
+Run:  .venv/bin/python presentation/prepare.py            (keeps the heat maps already collected)
+      .venv/bin/python presentation/prepare.py --refresh  (takes them again from data/novelty/heatmaps/)
+
+Each step is independent: one whose inputs do not exist yet is reported and skipped.
+"""
+from __future__ import annotations
+
+import argparse
+import io
+import json
+import sys
+import zipfile
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from PIL import Image
+from scipy import ndimage as ndi
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+ASSETS = ROOT / "data" / "slides" / "assets"
+MANIFESTS = ROOT / "data" / "manifests"
+SEED = 0
+PATCHES = "degraded"  # the patch set every model so far was compared on
+
+LAYOUT_PAGE = "1564471060eb"  # start of the name of a DocLayNet page with text, table, figure and formula
+HEATMAPS = {  # name in the slides -> heat map; chosen to hold no private address or telephone number
+    "handwritten": "handwritten_00",
+    "printed": "printed_06",
+    "mixed": "printed_02",
+    "fail_rules": "handwritten_01",
+    "fail_table": "printed_11",
+}
+BANK_SOURCES = ["rvl_print", "openiti", "rimes", "khatt", "doclaynet", "freococo", "iam", "ifnenit"]
+
+facts: dict = {}
+
+
+def save(array: np.ndarray, name: str, scale: int = 1) -> None:
+    im = Image.fromarray(np.asarray(array, np.uint8))
+    if scale > 1:
+        im = im.resize((im.width * scale, im.height * scale), Image.Resampling.NEAREST)
+    im.save(ASSETS / f"{name}.png")
+
+
+def layout() -> None:
+    """A DocLayNet page, its true boxes, and steps 1 and 2 of baseline A0 on it."""
+    from rfvi.manifests import DOCLAYNET_ZIP
+    from rfvi.patches import ink_mask
+
+    boxes = pd.read_parquet(MANIFESTS / "doclaynet_boxes.parquet")
+    boxes = boxes[boxes["file"].str.startswith(LAYOUT_PAGE)]
+    file = boxes["file"].iloc[0]
+    size = pd.read_parquet(MANIFESTS / "doclaynet_sizes.parquet").set_index("page").loc[file.removesuffix(".png")]
+    with zipfile.ZipFile(DOCLAYNET_ZIP) as z:
+        square = Image.open(io.BytesIO(z.read(f"PNG/{file}"))).convert("RGB")
+    side = square.width  # DocLayNet stores every page as a square: give it its proportions back
+    page = square.resize((round(1400 * size["w"] / size["h"]), 1400), Image.Resampling.LANCZOS)
+    page.save(ASSETS / "layout_page.png")
+    facts["layout_boxes"] = [{"region": b.region, "box": [b.x / side, b.y / side, b.w / side, b.h / side]}
+                             for b in boxes.itertuples()]
+    facts["layout_split"] = boxes["split"].iloc[0]
+
+    ink = ink_mask(np.asarray(page.convert("L")))
+    save(~ink * 255, "a0_ink")
+    smeared = _close_gaps(ink, 30, axis=1) & _close_gaps(ink, 40, axis=0)  # RLSA
+    smeared = _close_gaps(smeared, 12, axis=1)
+    save(~smeared * 255, "a0_smeared")
+    labels, n = ndi.label(smeared, np.ones((3, 3)))
+    found = [(s, (labels[s] > 0).sum()) for s in ndi.find_objects(labels)]
+    h, w = ink.shape
+    facts["a0_blocks"] = [[s[1].start / w, s[0].start / h, (s[1].stop - s[1].start) / w, (s[0].stop - s[0].start) / h]
+                          for s, area in found if area > 400]
+
+
+def _close_gaps(ink: np.ndarray, gap: int, axis: int) -> np.ndarray:
+    """Run-length smearing: paint the white runs of at most `gap` pixels that lie between two inked pixels."""
+    a = ink if axis == 1 else ink.T
+    pos = np.arange(a.shape[1])
+    before = np.maximum.accumulate(np.where(a, pos, -10**6), axis=1)
+    after = np.minimum.accumulate(np.where(a, pos, 10**6)[:, ::-1], axis=1)[:, ::-1]
+    out = a | (after - before - 1 <= gap)
+    return out if axis == 1 else out.T
+
+
+def patches() -> None:
+    """Examples of the four classes, the descriptors of one patch, and typical errors."""
+    from skimage.feature import hog, local_binary_pattern
+
+    from rfvi.baseline import binarize
+
+    d = np.load(ROOT / "data" / "patches" / PATCHES / "test.npz")
+    X, y, source, classes = d["X"], d["y"], d["source"], [str(c) for c in d["classes"]]
+    pred = np.load(ROOT / "results" / "baseline" / PATCHES / "test_predictions.npz")["lbp+hog"]
+    rng = np.random.default_rng(SEED)
+    readable = np.array([_readable(binarize(p)) for p in X])
+    for c, name in enumerate(classes):  # examples the baseline gets right, so that label noise is not shown as truth
+        ok = np.flatnonzero((y == c) & (pred == c) & readable)
+        srcs = np.unique(source[ok])
+        picks = [rng.choice(ok[source[ok] == srcs[i % len(srcs)]]) for i in range(6)]
+        for i, k in enumerate(picks):
+            save(X[k], f"patch_{name}_{i}", 4)
+    wrong = np.flatnonzero((y != pred) & readable)
+    facts["errors"] = []
+    for i, k in enumerate(rng.permutation(wrong)[:8]):
+        save(X[k], f"error_{i}", 4)
+        facts["errors"].append({"true": classes[y[k]], "pred": classes[pred[k]], "source": str(source[k])})
+
+    k = np.flatnonzero((y == 3) & (pred == 3) & (source == "khatt") & readable)[5]
+    b = binarize(X[k])
+    codes = local_binary_pattern(b * 255, 8, 1, method="uniform")
+    _, lines = hog(b.astype(float), orientations=9, pixels_per_cell=(8, 8), cells_per_block=(2, 2), visualize=True)
+    save(X[k], "b0_patch", 6)
+    save(255 - b * 255, "b0_binary", 6)
+    save(codes / codes.max() * 255, "b0_lbp", 6)
+    save(255 - np.clip(lines / np.percentile(lines, 99.5), 0, 1) * 255, "b0_hog", 6)
+
+
+def _readable(ink: np.ndarray) -> bool:
+    """Good enough for a slide: several strokes spread over the patch, not a bar, a rule or a blot."""
+    return 0.08 < ink.mean() < 0.35 and ink.any(0).mean() > 0.75 and 3 <= ndi.label(ink)[1] <= 12
+
+
+def autoencoder() -> None:
+    """Reconstructions, and the 128-d codes reduced to two dimensions by PCA."""
+    import torch
+    from sklearn.decomposition import PCA
+    from sklearn.preprocessing import StandardScaler
+
+    from rfvi.autoencoder import AE, encode, load, to_tensor
+
+    torch.set_num_threads(4)
+    d = load("test", PATCHES)
+    model = AE()
+    state = torch.load(ROOT / "results" / "autoencoder" / PATCHES / "autoencoder.pt", map_location="cpu",
+                       weights_only=True)
+    model.load_state_dict(state)
+    model.eval()
+    X = to_tensor(d["X"])
+    codes = StandardScaler().fit_transform(encode(model, X, "cpu"))
+    pca = PCA(2, random_state=SEED).fit(codes)
+    rng = np.random.default_rng(SEED)
+    keep = np.concatenate([rng.permutation(np.flatnonzero(d["y"] == c))[:150] for c in range(4)])
+    xy = pca.transform(codes[keep])
+    facts["ae_pca"] = {"x": xy[:, 0].round(3).tolist(), "y": xy[:, 1].round(3).tolist(),
+                       "cls": [str(d["classes"][c]) for c in d["y"][keep]], "source": d["source"][keep].tolist(),
+                       "explained": pca.explained_variance_ratio_.tolist()}
+    readable = np.array([_readable(p < 128) for p in d["X"]])
+    for c in range(4):
+        k = rng.choice(np.flatnonzero((d["y"] == c) & readable))
+        with torch.no_grad():
+            out = torch.sigmoid(model(X[k:k + 1])[0])[0, 0].numpy()
+        save(d["X"][k], f"ae_in_{c}", 4)
+        save((1 - out) * 255, f"ae_out_{c}", 4)
+
+
+def heatmaps(refresh: bool) -> None:
+    """Split each heat map in two: the page, and the page under its map.
+
+    heatmap.py deletes and redraws its folder at each run, so what is shown here is a copy.
+    """
+    for name, file in HEATMAPS.items():
+        if (ASSETS / f"b1_{name}_map.png").exists() and not refresh:
+            continue
+        with Image.open(ROOT / "data" / "novelty" / "heatmaps" / f"{file}.png") as im:
+            w = (im.width - 10) // 2
+            im.crop((0, 0, w, im.height)).save(ASSETS / f"b1_{name}_page.png")
+            im.crop((w + 10, 0, im.width, im.height)).save(ASSETS / f"b1_{name}_map.png")
+
+
+def _one_line(ink: np.ndarray) -> bool:
+    """False when an almost empty row crosses the middle of the image: two lines of text were cut as one."""
+    rows = ink.sum(1, dtype=float)
+    return rows[len(rows) // 4: 3 * len(rows) // 4].min() > 0.1 * rows.max()
+
+
+def lines() -> None:
+    """One line per source, as ink only, from the line bank of problem B."""
+    from writing.bank import load
+
+    missing = []
+    for source in BANK_SOURCES:
+        try:
+            meta, ink = load(source)
+        except (OSError, ValueError, EOFError, zipfile.BadZipFile) as e:  # not built yet, or being written
+            missing.append(f"{source} ({type(e).__name__})")
+            continue
+        ratio = meta["w"] / meta["h"]
+        want = 4 if source == "ifnenit" else 15  # IFN/ENIT holds words, the others lines
+        usable = (meta["split"] == "test") & (meta["h"].between(16, 34) if source == "rvl_print" else meta["h"] >= 20)
+        order = (ratio - want).abs().where(usable, np.inf).to_numpy().argsort()
+        k = next(k for k in order[:200] if _one_line(ink[k]))
+        save(255 - ink[k], f"line_{source}", 3)
+    if missing:
+        raise FileNotFoundError("no line for " + ", ".join(missing))
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--refresh", action="store_true", help="take the heat maps again")
+    args = parser.parse_args()
+    ASSETS.mkdir(parents=True, exist_ok=True)
+    path = ASSETS / "facts.json"
+    if path.exists():
+        facts.update(json.loads(path.read_text()))
+    skipped = 0
+    for step in [layout, patches, autoencoder, lambda: heatmaps(args.refresh), lines]:
+        name = step.__name__.replace("<lambda>", "heatmaps")
+        try:
+            step()
+            print(f"ok       {name}")
+        except (OSError, ImportError, KeyError, IndexError, RuntimeError, StopIteration) as e:
+            skipped += 1
+            print(f"SKIPPED  {name}: {type(e).__name__}: {e}")
+    path.write_text(json.dumps(facts))
+    print(f"{len(list(ASSETS.glob('*.png')))} images in {ASSETS}" + (f", {skipped} step(s) incomplete" if skipped else ""))
+
+
+if __name__ == "__main__":
+    main()

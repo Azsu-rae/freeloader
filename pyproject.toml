@@ -1,0 +1,55 @@
+[project]
+name = "choking-ambition"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+
+    "pyarrow",
+    "joblib",
+
+    "ipykernel",  # jupyter
+    "notebook",   # for `jupyter notebook <file>`
+    "nbdime",     # for notebook diffs
+    "ipywidgets", # apparently for widgets (tqdm needs it)
+
+    # fast computing
+    "numpy",
+    "scipy",
+
+    # data loading and operations on table-shaped data
+    "pandas",
+
+    # visualization & plots
+    "seaborn",
+    "matplotlib",
+
+    # machine learning algorithms
+    "scikit-learn",
+    "umap-learn",  # for visualization
+
+    # to dowload datasets
+    "kagglehub",
+
+    # computer vision
+    "scikit-image",
+    "opencv-python",
+    "pillow",
+    "sewar",
+    "mahotas",
+
+    # PyTorch
+    "torch",
+    # "torchtext",  # deprecated
+    "torchaudio",
+    "torchvision",
+    "ultralytics",  # YOLO (licence AGPL-3.0)
+
+    # NLP
+    "spacy",
+    "nltk",
+    "transformers", # Hugging Face
+    "sentence-transformers",
+
+    # miscelaneous
+    "tqdm",
+]

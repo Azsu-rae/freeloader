@@ -179,3 +179,18 @@ The bars were not driving any result; noted in the report's error analysis. The 
 still show v1 (ensembles, cross-evaluation and autoencoder were run on v1 only). Next session:
 make `--reject-bars` the default and re-run the whole chain once, so that every number comes
 from the same patches (step 1 of "Next steps" is now just that).
+
+# 2026-12-17: the approach, its data and its code
+
+- `APPROACH.md` approved. RIMES and IAM downloaded; `ultralytics` installed and added to `pyproject.toml`.
+- **Bug found in our first page cleaner** (`rfvi/patches.py`, left as it was so that old results can be reproduced): it erased
+  dense small print, a median of 17% of the ink of printed pages. The 61–65% on RVL-CDIP printed Latin were measured on partly
+  damaged text. New cleaner in `writing/pages.py`: 4% (details in `APPROACH.md`, section 4.1). To be said in the report.
+- Built: line bank (11 sources), composed pages, DocLayNet pages without and with pasted handwriting.
+- **The laptop froze** (memory full): 8 processes each loaded the line bank while DINOv2 was running. No file was damaged.
+  Decision: **no training on this machine.** Processes now share the bank, and heavy steps refuse to start under 20 GB.
+- All the code of the plan is written (list and state in `APPROACH.md`, section 10). **Nothing has been trained, and the code
+  written after the crash has never been run**: run the smoke test of `notebooks/Train-Kaggle.ipynb` first.
+- `data/writing/features/` (3.5 GB) holds features in an old format that the code no longer reads: it can be deleted.
+
+Next: `python -m layout.data --workers 2`, `python -m bundle`, then Kaggle. For the group: the 50 real pages (section 12).

@@ -1,0 +1,20 @@
+{
+ "model": "facebook/dinov2-with-registers-small",
+ "pages_fit": 240,
+ "pages_checked_by_hand": 0,
+ "threshold": 37.60646057128906,
+ "pages": {
+  "printed": 60,
+  "handwritten": 100
+ },
+ "median_flagged_share": {
+  "printed": 0.015570818767895726,
+  "handwritten": 0.922999031524692
+ },
+ "mean_flagged_share_by_printed_class": {
+  "email": 0.04765467170261257,
+  "resume": 0.019788218486990073,
+  "scientific_publication": 0.10565867536858986
+ },
+ "page_auc": 0.979
+}
