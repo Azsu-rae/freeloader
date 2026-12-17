@@ -40,7 +40,7 @@ RVL_DIR = DATASETS / "RVL-CDIP-full"
 KHATT_DIR = DATASETS / "khatt"
 IFN_DIR = DATASETS / "ifnenit" / "full-sets-a-e"
 DOCLAYNET_ZIP = DATASETS / "DocLayNet" / "DocLayNet_core.zip"
-OUT_DIR = Path(__file__).resolve().parent.parent / "data" / "manifests"
+OUT_DIR = Path(__file__).resolve().parents[2] / "data" / "manifests"
 
 SEED = 0
 SPLIT_ORDER = {"train": 0, "val": 1, "test": 2}  # when deduplicating, keep the earliest split

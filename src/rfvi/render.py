@@ -28,7 +28,7 @@ from PIL import Image, ImageDraw, ImageFont
 from rfvi.manifests import OUT_DIR as MANIFEST_DIR, SEED, TEXT_COLUMNS
 
 LOCALE_DIR = Path("/usr/share/locale")
-OUT_DIR = Path(__file__).resolve().parent.parent / "data" / "rendered"
+OUT_DIR = Path(__file__).resolve().parents[2] / "data" / "rendered"
 
 FONT_DIR = Path("/usr/share/fonts")
 FONTS = {

@@ -7,7 +7,7 @@ unsupervised representation captured. Same evaluation as rfvi.baseline: accuracy
 and source identification.
 
 Needs PyTorch, which is not in this project's venv yet; it runs with the parent venv:
-    PYTHONPATH=. ~/projects/asura-mlkit/.venv/bin/python -m rfvi.autoencoder --patches degraded
+    PYTHONPATH=src ~/projects/asura-mlkit/.venv/bin/python -m rfvi.autoencoder --patches degraded
 Writes results/autoencoder/NAME/ (results.json, reconstructions.png).
 """
 from __future__ import annotations
@@ -26,7 +26,7 @@ from sklearn.model_selection import cross_val_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 SEED = 0
 LATENT = 128
 

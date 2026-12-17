@@ -32,7 +32,7 @@ from sklearn.svm import LinearSVC
 from rfvi.baseline import RESULTS_DIR as BASELINE_DIR, features, load, sub_accuracy, svm
 from rfvi.manifests import SEED
 
-RESULTS_DIR = Path(__file__).resolve().parent.parent / "results" / "ensembles"
+RESULTS_DIR = Path(__file__).resolve().parents[2] / "results" / "ensembles"
 
 
 def scores(model, X) -> np.ndarray:

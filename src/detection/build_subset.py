@@ -13,8 +13,8 @@ Nothing here imports rfvi.
 
 Output:  OUT/images/SPLIT/*.jpg, OUT/labels/SPLIT/*.txt, OUT/data.yaml, OUT/pages.csv
 
-Run:  python detection/build_subset.py                 (8,000 / 2,000 / all test pages, 640 px)
-      python detection/build_subset.py --train 200 --val 50 --test 50 --out /some/folder
+Run:  python src/detection/build_subset.py                 (8,000 / 2,000 / all test pages, 640 px)
+      python src/detection/build_subset.py --train 200 --val 50 --test 50 --out /some/folder
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ from pathlib import Path
 import pandas as pd
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 MANIFESTS = ROOT / "data" / "manifests"
 ZIP = Path("~/datasets/DocLayNet/DocLayNet_core.zip").expanduser()
 

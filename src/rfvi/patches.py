@@ -31,7 +31,7 @@ from skimage.morphology import remove_small_objects
 
 from rfvi.manifests import OUT_DIR as MANIFEST_DIR, SEED
 
-OUT_DIR = Path(__file__).resolve().parent.parent / "data" / "patches"
+OUT_DIR = Path(__file__).resolve().parents[2] / "data" / "patches"
 HEIGHT, WIDTH = 48, 96
 MIN_INK = 0.06  # share of dark pixels for a window to count as text
 MAX_INK = 0.5  # ... but not more: solid blocks are scan borders or bars, not text

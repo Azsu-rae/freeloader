@@ -32,7 +32,7 @@ from sklearn.svm import LinearSVC
 from rfvi.manifests import SEED
 from rfvi.patches import OUT_DIR as PATCH_DIR
 
-RESULTS_DIR = Path(__file__).resolve().parent.parent / "results" / "baseline"
+RESULTS_DIR = Path(__file__).resolve().parents[2] / "results" / "baseline"
 GRID = (2, 4)  # LBP histograms per cell of a 2 × 4 grid over the 48 × 96 patch
 
 
