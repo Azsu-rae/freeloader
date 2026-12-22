@@ -42,6 +42,8 @@ HEATMAPS = {  # name in the slides -> heat map; chosen to hold no private addres
 }
 CLEANED_PAGE = "imagesc/c/i/w/ciw06d00/50531017-1017"  # printed RVL-CDIP page whose small print the first cleaner erased
 COMPOSED_PAGE = ("g2_val", 1)  # ruled paper, the four kinds of writing
+DOCLAYNET_PAGES = {"doclaynet_finance": "0ae274a3ee", "doclaynet_tender": "1726001485", "doclaynet_patent": "3e76f461e6"}
+SQUARES_LINE = 223  # rendered Arabic test line that still holds missing glyphs
 BANK_SOURCES = ["rvl_print", "openiti", "rimes", "khatt", "doclaynet", "freococo", "iam", "ifnenit"]
 
 facts: dict = {}
@@ -119,6 +121,7 @@ def patches() -> None:
 
     k = np.flatnonzero((y == 3) & (pred == 3) & (source == "khatt") & readable)[5]
     b = binarize(X[k])
+    np.save(ASSETS / "tutorial_patch.npy", X[k])
     codes = local_binary_pattern(b * 255, 8, 1, method="uniform")
     _, lines = hog(b.astype(float), orientations=9, pixels_per_cell=(8, 8), cells_per_block=(2, 2), visualize=True)
     save(X[k], "b0_patch", 6)
@@ -239,6 +242,144 @@ def composed() -> None:
     save(color, "composed_labels")
 
 
+def _shrink(im: Image.Image, height: int) -> np.ndarray:
+    im = im.convert("RGB")
+    return np.asarray(im.resize((round(im.width * height / im.height), height), Image.Resampling.LANCZOS))
+
+
+def samples() -> None:
+    """Every dataset as it was received: whole pages, or a few lines."""
+    import pyarrow.parquet as pq
+
+    from rfvi.manifests import DATASETS, DOCLAYNET_ZIP
+
+    sizes = pd.read_parquet(MANIFESTS / "doclaynet_sizes.parquet").set_index("page")
+    with zipfile.ZipFile(DOCLAYNET_ZIP) as z:
+        for name, start in DOCLAYNET_PAGES.items():
+            page = next(p for p in sizes.index if p.startswith(start))
+            im = Image.open(io.BytesIO(z.read(f"PNG/{page}.png")))
+            s = sizes.loc[page]
+            save(_shrink(im.resize((round(1025 * s["w"] / s["h"]), 1025)), 1000), name)
+    for name, face in [("openiti_algerian", "arabic_algerian_pseudo_maghribi"), ("openiti_bulaq", "arabic_bulaq_ii_typeface")]:
+        pages = sorted((DATASETS / "openiti-arabic-print" / "typefaces" / face).glob("*.png"))
+        save(_shrink(Image.open(pages[len(pages) // 2]), 1000), name)
+    book = next((DATASETS / "freococo-arabic-books" / "sharh_al_sunnah").glob("*.parquet"))
+    save(_shrink(Image.open(io.BytesIO(pq.read_table(book, columns=["image"])["image"][40].as_py()["bytes"])), 1000), "freococo_page")
+
+    for name, folder, rows in [("rimes", "teklia-rimes-2011-line", (403, 503, 603)), ("iam", "teklia-iam-line", (3, 203, 303))]:
+        images = pq.read_table(DATASETS / folder / "data" / "test.parquet", columns=["image"])["image"]
+        for i, k in enumerate(rows):
+            save(_shrink(Image.open(io.BytesIO(images[k].as_py()["bytes"])), 128), f"raw_{name}_{i}")
+    for name, rows in [("khatt", (5, 525, 785)), ("ifnenit", (5, 265, 525, 785, 1305, 1565))]:
+        d = pd.read_parquet(MANIFESTS / f"{name}.parquet")
+        paths = d.loc[d["split"] == "test", "path"]
+        for i, k in enumerate(rows):
+            save(_shrink(Image.open(paths.iloc[k]), 128), f"raw_{name}_{i}")
+    d = pd.read_parquet(MANIFESTS / "rendered.parquet")
+    for script, rows in [("arabic", (3, 663)), ("latin", (3, 883))]:
+        paths = d.loc[(d["split"] == "test") & (d["script"] == script), "path"]
+        for i, k in enumerate(rows):
+            save(_shrink(Image.open(paths.iloc[k]), 128), f"raw_rendered_{script}_{i}")
+
+
+def tutorial() -> None:
+    """Numbers behind the LBP and HOG slides: one real patch, the same library and settings as rfvi.baseline."""
+    from skimage.feature import hog, local_binary_pattern
+
+    from rfvi.baseline import GRID, binarize
+    from rfvi.patches import MAX_INK, MIN_INK, WIDTH, _largest_stroke, ink_mask, load_gray, normalize_line
+
+    gray = np.load(ASSETS / "tutorial_patch.npy")
+    ink = 255 - gray.astype(int)  # high = ink, so that "at least as much ink as the center" reads naturally
+
+    # LBP: a pixel whose 8 neighbors give a uniform code, and for which the simple 3 x 3 rule agrees with the library
+    codes = local_binary_pattern(ink.astype(np.uint8), 8, 1, method="uniform")
+    ring = [(-1, -1), (-1, 0), (-1, 1), (0, 1), (1, 1), (1, 0), (1, -1), (0, -1)]
+    best = None
+    for y in range(6, 42):
+        for x in range(6, 90):
+            near = [int(ink[y + a, x + b]) for a, b in ring]
+            bits = [int(v >= ink[y, x]) for v in near]
+            turns = sum(bits[i] != bits[i - 1] for i in range(8))
+            gap = min(abs(v - ink[y, x]) for v in near)  # clear differences are easier to read
+            if turns == 2 and sum(bits) == 4 == codes[y, x] and 60 < ink[y, x] < 200 and (best is None or gap > best[0]):
+                best = gap, y, x, bits
+    _, y, x, bits = best
+    facts["lbp"] = {"y": y, "x": x, "values": ink[y - 1:y + 2, x - 1:x + 2].tolist(), "bits": bits, "code": int(sum(bits))}
+    b = binarize(gray)
+    codes = local_binary_pattern((b * 255).astype(np.uint8), 8, 1, method="uniform").astype(int)
+    facts["lbp"]["cells"] = [(np.bincount(codes[np.ix_(r, c)].ravel(), minlength=10) / (len(r) * len(c))).tolist()
+                             for r in np.array_split(np.arange(48), GRID[0]) for c in np.array_split(np.arange(96), GRID[1])]
+
+    # HOG: the cell with the clearest direction
+    f = b.astype(float)
+    gy, gx = np.zeros_like(f), np.zeros_like(f)
+    gy[1:-1], gx[:, 1:-1] = f[2:] - f[:-2], f[:, 2:] - f[:, :-2]
+    cells = hog(f, 9, (8, 8), (1, 1), block_norm="L1", feature_vector=False)[:, :, 0, 0]
+    inked = f.reshape(6, 8, 12, 8).mean((1, 3))
+    ok = (inked > 0.25) & (inked < 0.65)
+    r, c = np.unravel_index(np.where(ok, cells.max(-1) - cells.min(-1), 0).argmax(), ok.shape)
+    part = slice(r * 8, r * 8 + 8), slice(c * 8, c * 8 + 8)
+    facts["hog"] = {"row": int(r), "col": int(c), "ink": b[part].tolist(), "gx": gx[part].tolist(), "gy": gy[part].tolist(),
+                    "hist": cells[r, c].tolist()}
+    d = np.load(ROOT / "data" / "patches" / PATCHES / "test.npz")
+    X, y, rng = d["X"], d["y"], np.random.default_rng(SEED)
+    facts["hog"]["classes"] = {
+        str(name): np.mean([hog(binarize(p).astype(float), 9, (8, 8), (1, 1), block_norm="L1", feature_vector=False).mean((0, 1, 2, 3))
+                            for p in X[rng.permutation(np.flatnonzero(y == i))[:500]]], axis=0).tolist()
+        for i, name in enumerate(d["classes"])}
+
+    # a line, and the windows cut from it
+    k = pd.read_parquet(MANIFESTS / "khatt.parquet").query("split == 'test'")["path"].iloc[525]
+    line = normalize_line(load_gray(k))[:, :96 * 8]
+    save(line, "cut_line", 2)
+    mask = ink_mask(line)
+    starts = range(0, line.shape[1] - WIDTH + 1, WIDTH // 2)
+    keep = [bool(MIN_INK <= mask[:, s:s + WIDTH].mean() <= MAX_INK and _largest_stroke(mask[:, s:s + WIDTH]) >= 25) for s in starts]
+    facts["windows"] = {"width": line.shape[1], "start": list(starts), "keep": keep}
+
+
+def bugs() -> None:
+    """The faults that were found by looking at images, made again on purpose."""
+    from skimage.filters import threshold_otsu
+
+    from rfvi.manifests import RVL_DIR
+    from rfvi.patches import _is_bar, clean_page, ink_mask, load_gray
+
+    d = pd.read_parquet(MANIFESTS / "ifnenit.parquet")
+    word = load_gray(d.loc[d["split"] == "test", "path"].iloc[5])
+    level = threshold_otsu(word)
+    facts["bugs"] = {"otsu": int(level)}
+    save(np.where(word < level, 0, 255), "bug_otsu_before")
+    save(np.where(word <= level, 0, 255), "bug_otsu_after")
+
+    d = np.load(ROOT / "data" / "patches" / "default" / "test.npz")
+    latin = np.flatnonzero((d["y"] == 2))
+    bars = [k for k in latin if _is_bar(ink_mask(d["X"][k]))]
+    facts["bugs"]["bars"] = len(bars) / len(latin)
+    for i, k in enumerate(bars[:2]):
+        save(d["X"][k], f"bug_bar_{i}", 4)
+
+    d = pd.read_parquet(MANIFESTS / "rvl_cdip.parquet")
+    pages = d[(d["rvl_class"] == "handwritten") & (d["split"] == "test")]["path"].iloc[:150]
+    best = (0, None)
+    for p in pages:  # the page with the most ruled lines
+        gray = load_gray(p)
+        wide = (ink_mask(gray) & ~clean_page(gray)[1]).mean(1) > 0.4
+        if 8 <= ndi.label(wide)[1] <= 40 and ndi.label(wide)[1] > best[0]:
+            best = ndi.label(wide)[1], p
+    gray = load_gray(best[1])
+    h, w = gray.shape
+    part = slice(int(0.3 * h), int(0.5 * h)), slice(int(0.1 * w), int(0.8 * w))
+    save(gray[part], "bug_rules_before", 2)
+    save(clean_page(gray)[0][part], "bug_rules_after", 2)
+    facts["bugs"]["rules_page"] = str(Path(best[1]).relative_to(RVL_DIR))
+
+    d = pd.read_parquet(MANIFESTS / "rendered.parquet")
+    d = d[(d["split"] == "test") & (d["script"] == "arabic")]
+    save(load_gray(d["path"].iloc[SQUARES_LINE]), "bug_squares")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--refresh", action="store_true", help="take the heat maps again")
@@ -249,7 +390,7 @@ def main() -> None:
     if path.exists():
         facts.update(json.loads(path.read_text()))
     skipped = 0
-    for step in [layout, patches, autoencoder, lambda: heatmaps(args.refresh), lines, cleaning, composed]:
+    for step in [layout, patches, autoencoder, lambda: heatmaps(args.refresh), lines, cleaning, composed, samples, tutorial, bugs]:
         name = step.__name__.replace("<lambda>", "heatmaps")
         if args.only and name not in args.only.split(","):
             continue

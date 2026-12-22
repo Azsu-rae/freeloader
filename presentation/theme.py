@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 
 from manim import *
@@ -12,12 +11,9 @@ from palette import COLORS
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "data" / "slides" / "assets"
-INCOMING = ROOT / "data" / "slides" / "incoming"  # real outputs: NAME.png fills the slot NAME (see README.md)
-EXAMPLES = ROOT / "data" / "slides" / "examples"  # temporary pictures, replaced by the ones above
-USE_EXAMPLES = os.environ.get("SLIDES_EXAMPLES", "1") == "1"  # 0: honest holes instead of examples
 
 PAPER, INK, SOFT, LINE, CARD = "#FBFAF7", "#1C2430", "#5F6B7A", "#D5D3CB", "#FFFFFF"
-ACCENT, WARN = "#2A78D6", "#F2C230"
+ACCENT, MUTED = "#2A78D6", "#A9B4C2"
 NAMES = {k: k.replace("_", " ") for k in COLORS}
 FONT = "Noto Sans"
 
@@ -31,24 +27,11 @@ def results(path: str) -> dict:
     return json.loads((ROOT / "results" / path).read_text())
 
 
-def outcome(path: str) -> tuple[dict, bool]:
-    """(content, is it real?): the results file once it exists; until then the invented values of examples.json."""
-    if (ROOT / "results" / path).exists():
-        return results(path), True
-    return (json.loads((Path(__file__).parent / "examples.json").read_text())[path] if USE_EXAMPLES else {}), False
-
-
-def badge(size: float = 17) -> VGroup:
-    """Goes on everything that was not produced by running the code."""
-    t = txt("EXAMPLE, NOT A RESULT  ·  invented values", size, INK, BOLD)
-    return VGroup(BackgroundRectangle(t, color=WARN, fill_opacity=1, buff=0.1), t)
-
-
 FACTS = json.loads((ASSETS / "facts.json").read_text()) if (ASSETS / "facts.json").exists() else {}
 
 
 def pct(x: float, digits: int = 1) -> str:
-    return f"{x:.{digits}%}"  # same rounding as in the report
+    return f"{round(x, digits + 2):.{digits}%}"  # rounded before the conversion: 79.6 as in the report, not 79.7
 
 
 def txt(s: str, size: float = 24, color: str = INK, weight: str = NORMAL, width: float | None = None) -> Text:
@@ -86,29 +69,15 @@ def picture(name: str, height: float | None = None, width: float | None = None, 
 
 
 def pending(title: str, what: str, width: float = 5, height: float = 3.5) -> Group:
-    """An honest hole: this result does not exist yet."""
+    """An honest hole: this image is missing."""
     box = DashedVMobject(Rectangle(width=width, height=height, color=SOFT, stroke_width=2), num_dashes=60)
-    label = VGroup(txt("NOT RUN YET", 15, SOFT, BOLD), txt(title, 22, INK, BOLD), txt(what, 17, SOFT))
+    label = VGroup(txt("MISSING", 15, SOFT, BOLD), txt(title, 22, INK, BOLD), txt(what, 17, SOFT))
     label.arrange(DOWN, buff=0.15)
     if label.width > width - 0.3:
         label.scale_to_fit_width(width - 0.3)
     if label.height > height - 0.1:
         label.scale_to_fit_height(height - 0.1)
     return Group(box, label.move_to(box))
-
-
-def slot(name: str, title: str, what: str, width: float = 5, height: float = 3.5) -> Group:
-    """The output of an approach: incoming/NAME.png once it exists; until then an example (the mark is part of the
-    picture: see examples.py), or a hole when examples are off."""
-    path = INCOMING / f"{name}.png"
-    if not path.exists() and USE_EXAMPLES:
-        path = EXAMPLES / f"{name}.png"
-    if not path.exists():
-        return pending(title, what, width, height)
-    im = ImageMobject(str(path)).scale_to_fit_height(height)
-    if im.width > width:
-        im.scale_to_fit_width(width)
-    return Group(im, SurroundingRectangle(im, buff=0, color=LINE, stroke_width=1.5))
 
 
 def region(page: Mobject, box: list[float], label: str, named: bool = False) -> VGroup:
@@ -141,7 +110,7 @@ def bars(rows: list[tuple[str, float]], width: float = 6, thick: float = 0.36, g
     out = VGroup()
     for i, (name, value) in enumerate(rows):
         bar = Rectangle(width=max(width * value / top, 0.02), height=thick, stroke_width=0, fill_opacity=1,
-                        fill_color=ACCENT if i in highlight or not highlight else "#A9B4C2")
+                        fill_color=ACCENT if i in highlight or not highlight else MUTED)
         bar.move_to(DOWN * i * (thick + gap), aligned_edge=LEFT)
         label = txt(name, size).next_to(bar, LEFT, buff=0.2)
         out.add(VGroup(label, bar, txt(show(value), size, weight=BOLD).next_to(bar, RIGHT, buff=0.15)))
